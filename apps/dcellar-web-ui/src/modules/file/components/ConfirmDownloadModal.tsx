@@ -6,13 +6,18 @@ import {
   Text,
   Flex,
   Checkbox,
-  Box,
 } from '@totejs/uikit';
 import React, { useEffect, useMemo, useState } from 'react';
 import { downloadFile } from '@bnb-chain/greenfield-storage-js-sdk';
 
 import { useLogin } from '@/hooks/useLogin';
-import { directylyDownload, formatBytes } from '@/modules/file/utils';
+import {
+  directlyDownload,
+  downloadWithProgress,
+  formatBytes,
+  saveFileByAxiosResponse,
+  viewFileByAxiosResponse,
+} from '@/modules/file/utils';
 import {
   BUTTON_GOT_IT,
   FILE_DESCRIPTION_DOWNLOAD_ERROR,
@@ -48,6 +53,7 @@ interface modalProps {
   setStatusModalErrorText: React.Dispatch<React.SetStateAction<string>>;
   shareLink?: string;
   remainingQuota: number | null;
+  visibility?: number;
 }
 
 const renderProp = (key: string, value: string) => {
@@ -87,6 +93,7 @@ export const ConfirmDownloadModal = (props: modalProps) => {
     setStatusModalErrorText,
     shareLink,
     remainingQuota,
+    visibility = 0,
   } = props;
   const [buttonDisabled, setButtonDisabled] = useState(false);
   const { name, size = '0' } = fileInfo;
@@ -175,19 +182,14 @@ export const ConfirmDownloadModal = (props: modalProps) => {
                   },
                 });
               }
-              if (shareLink) {
-                directylyDownload(shareLink);
-              } else {
-                setStatusModalIcon(FILE_DOWNLOAD_URL);
-                setStatusModalTitle(FILE_TITLE_DOWNLOADING);
-                setStatusModalErrorText('');
-                setStatusModalDescription(FILE_STATUS_DOWNLOADING);
-                setStatusModalButtonText('');
-                onStatusModalOpen();
-                await downloadFile({ bucketName, objectName: name, endpoint });
-                onStatusModalClose();
-              }
               setLoading(false);
+              // only public file can be direct download
+              if (shareLink && visibility === 1) {
+                directlyDownload(shareLink);
+              } else {
+                const result = await downloadWithProgress(bucketName, name, endpoint, Number(size));
+                saveFileByAxiosResponse(result, name);
+              }
             } catch (error: any) {
               setLoading(false);
               onClose();
