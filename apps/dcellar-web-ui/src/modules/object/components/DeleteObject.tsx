@@ -27,7 +27,9 @@ import { ObjectItem, TStatusDetail, setEditDelete, setStatusDetail } from '@/sto
 import { MsgDeleteObjectTypeUrl } from '@bnb-chain/greenfield-chain-sdk';
 import { selectBalance } from '@/store/slices/global';
 
-interface modalProps { }
+interface modalProps {
+  refetch: () => void;
+}
 
 const renderQuota = (key: string, value: string) => {
   return (
@@ -67,7 +69,7 @@ const renderFee = (
   );
 };
 
-export const DeleteObject = (props: modalProps) => {
+export const DeleteObject = ({refetch}: modalProps) => {
   const dispatch = useAppDispatch();
   const {loginAccount: address, accounts}= useAppSelector((root) => root.persist)
   const { chain } = useNetwork();
@@ -117,7 +119,6 @@ export const DeleteObject = (props: modalProps) => {
     }))
   };
 
-  console.log('isOpen-delete', isOpen)
   return (
     <DCModal
       isOpen={isOpen}
@@ -235,19 +236,20 @@ export const DeleteObject = (props: modalProps) => {
               } else {
                 toast.error({ description: 'Delete file error.' });
               }
-              // TODO trigger object list refresh;
+              refetch();
               onClose();
+              dispatch(setStatusDetail({} as TStatusDetail));
               setLoading(false);
             } catch (error: any) {
               setLoading(false);
               const { code = '' } = error;
               if (code && String(code) === E_USER_REJECT_STATUS_NUM) {
+                dispatch(setStatusDetail({} as TStatusDetail));
                 onClose();
                 return;
               }
               // eslint-disable-next-line no-console
               console.error('Delete file error.', error);
-
               setFailedStatusModal(FILE_DESCRIPTION_DELETE_ERROR, error);
             }
           }}
