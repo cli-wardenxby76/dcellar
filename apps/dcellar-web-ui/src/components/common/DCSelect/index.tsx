@@ -38,6 +38,7 @@ export interface IDCSelectOption {
 
 export interface DCSelectProps extends MenuProps {
   header?: React.ReactNode;
+  Footer?: () => JSX.Element;
   value?: string;
   text: string;
   options?: Array<IDCSelectOption>;
@@ -58,6 +59,7 @@ export function Select(props: DCSelectProps) {
     itemProps,
     headerProps,
     header,
+    Footer,
     onChange,
     onSearchFilter,
     onSearch,
@@ -181,6 +183,7 @@ export function Select(props: DCSelectProps) {
 
           {!resultOptions?.length && <NoResult />}
         </Box>
+        {Footer && <Footer />}
       </MenuList>
     </Menu>
   );
